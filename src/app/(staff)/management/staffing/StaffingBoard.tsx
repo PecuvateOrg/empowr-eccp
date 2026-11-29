@@ -50,11 +50,11 @@ export function StaffingBoard({ sessions, coaches }: { sessions: StaffSession[];
       <div className="mt-3 space-y-3">{sessions.map(s => <article key={s.id} className="rounded-xl border border-border bg-card p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="font-bold">{s.title}</h3>
-          <span className="text-xs font-bold">{s.status === "cancelled" ? "Cancelled" : s.locked ? "Staffing locked" : s.coverage.hasHeadCoach ? "Head coach in place" : "No head coach yet"}</span>
+          <span className="text-xs font-bold">{s.status === "cancelled" ? "Cancelled" : s.locked ? "Staffing locked" : s.coverage.hasHeadCoach ? "Head coach in place" : s.positions.some(p => p.filledBy) ? "No head coach yet" : "Unassigned"}</span>
         </div>
         <p className="text-sm text-muted">{whenText(s.startsAt, s.endsAt)} · {venueText(s.venue)}</p>
         {s.positions.length === 0 ? <p className="mt-2 text-sm">No places added yet.</p> : <ul className="mt-2 space-y-2">{s.positions.map(p =>
-          <PositionRow key={p.id} p={p} coaches={coaches} busy={busy} post={post} />)}</ul>}
+          <PositionRow key={p.id} p={p} coaches={coaches} busy={busy} readOnly={s.status === "cancelled"} post={post} />)}</ul>}
         {s.status !== "cancelled" && (open === s.id
           ? <AddPlace onCancel={() => setOpen(null)} busy={busy} add={(role, kind, reason) => post(`sessions/${s.id}/positions`, { role, kind, additionalReason: reason }, () => `${role} place added.`).then(() => setOpen(null))} />
           : <button type="button" className="mt-3 text-sm font-semibold text-blue" onClick={() => setOpen(s.id)}>+ Add a place</button>)}
@@ -63,7 +63,7 @@ export function StaffingBoard({ sessions, coaches }: { sessions: StaffSession[];
   </div>;
 }
 
-function PositionRow({ p, coaches, busy, post }: { p: Position; coaches: Coach[]; busy: boolean; post: (path: string, body: object, ok: (d: Record<string, unknown>) => string) => Promise<void> }) {
+function PositionRow({ p, coaches, busy, readOnly, post }: { p: Position; coaches: Coach[]; busy: boolean; readOnly: boolean; post: (path: string, body: object, ok: (d: Record<string, unknown>) => string) => Promise<void> }) {
   const [coachId, setCoachId] = useState("");
   const [scope, setScope] = useState<"date" | "series">("date");
   const label = `${p.role}${p.kind === "additional" ? " (extra place)" : ""}`;
@@ -75,11 +75,12 @@ function PositionRow({ p, coaches, busy, post }: { p: Position; coaches: Coach[]
         d => `Removed ${f.name} from ${d.removed ?? 0} date(s).${d.emailed ? " They've been emailed." : ""} The place is open again.`);
     };
     return <li className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"><span><b>{label}:</b> {f.name}{f.isCover ? " (cover)" : ""} · {f.response === "accepted" ? "accepted" : f.response === "declined" ? "declined" : f.response === "pending" ? "waiting for answer" : "training place"}</span>
-      {f.taskId && <span className="flex gap-3">
+      {!readOnly && f.taskId && <span className="flex gap-3">
         <button type="button" disabled={busy} className="font-semibold text-blue disabled:opacity-50" onClick={() => remove(false)}>Remove</button>
         {!f.isCover && <button type="button" disabled={busy} className="font-semibold text-blue disabled:opacity-50" onClick={() => remove(true)}>Remove from series</button>}
       </span>}</li>;
   }
+  if (readOnly) return <li className="text-sm"><b>{label}:</b> Unfilled</li>;
   const cover = p.withdrawals > 0;
   return <li className="flex flex-wrap items-center gap-2 text-sm">
     <b>{label}:</b> <span className="text-muted">{cover ? "needs cover" : "unfilled"}</span>
