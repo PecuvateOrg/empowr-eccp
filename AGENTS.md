@@ -16,6 +16,7 @@ Read `NON-NEGOTIABLES.md` before doing anything.
 
 ## Cross-Workspace Flows
 
+- **Schedule → staffing pipeline (one pipeline, three repos):** Members schedule feed → EFN dashboard `schedule-sync` (applies the rules; maintainer-owned repo) → ECCP Staffing, which reads EFN's `/api/eccp/v1` and holds no schedule of its own. A change to what Staffing shows usually starts in Members and needs an EFN change too; ask the maintainer for it rather than for repository access.
 - Feature delivery: `planning/spec/` → `planning/architecture/` → `src/` → `ops/`
 
 ## File Placement
