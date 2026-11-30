@@ -50,7 +50,7 @@ const CODES: Record<string, string> = {
   filled: "This place is already filled.",
   grade_not_eligible: "This coach's grade doesn't allow that role.",
   certificate_expired: "This coach has no certificate valid on that date.",
-  no_head_coach: "A junior can only be added once a head coach is on the session.",
+  no_head_coach: "Anyone under 18 can only be added once a head coach is on the session.",
   young_worker_night: "Under-18s can't work between 22:00 and 06:00.",
   young_worker_hours: "That would take this under-18 over 8 hours that day or 40 hours that week.",
   bad_date: "Those dates aren't valid.",
