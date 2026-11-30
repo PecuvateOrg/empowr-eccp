@@ -22,7 +22,7 @@ const GRADE: Record<string, string> = { head_coach: "Head coach", assistant_coac
 const field = "rounded-lg border border-border bg-card p-2 text-sm";
 const button = "rounded-lg bg-blue px-3 py-2 text-sm font-bold text-white hover:bg-blue-dark disabled:opacity-50";
 
-export function StaffingBoard({ sessions, coaches, isAdmin = false }: { sessions: StaffSession[]; coaches: Coach[]; isAdmin?: boolean }) {
+export function StaffingBoard({ sessions, coaches }: { sessions: StaffSession[]; coaches: Coach[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ error: boolean; lines: string[] } | null>(null);
@@ -63,7 +63,7 @@ export function StaffingBoard({ sessions, coaches, isAdmin = false }: { sessions
         {s.status !== "cancelled" && (open === s.id
           ? <AddPlace onCancel={() => setOpen(null)} busy={busy} add={(role, kind, reason) => post(`sessions/${s.id}/positions`, { role, kind, additionalReason: reason }, () => `${role} place added.`).then(() => setOpen(null))} />
           : <button type="button" className="mt-3 text-sm font-semibold text-blue" onClick={() => setOpen(s.id)}>+ Add a place</button>)}
-        {isAdmin && s.source === "manual" && s.status !== "cancelled" && new Date(s.startsAt) > new Date() &&
+        {s.source === "manual" && s.status !== "cancelled" && new Date(s.startsAt) > new Date() &&
           <EditManual s={{ ...s, instructions: s.instructions ?? null }} onDone={(lines, error) => setNotice({ error, lines })} />}
       </article>)}</div>
     </section>
