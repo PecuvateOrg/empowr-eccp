@@ -26,6 +26,10 @@ test("only the five staff actions are forwarded", () => {
   assert.equal(staffPath(["positions", ID, "assign"]), `/staff/positions/${ID}/assign`);
   assert.equal(staffPath(["positions", ID, "cover"]), `/staff/positions/${ID}/cover`);
   assert.equal(staffPath(["series", "x", "lock"]), null, "term locking is not on these screens");
+  assert.equal(staffPath(["sessions", ID, "edit"]), `/staff/sessions/${ID}/edit`, "manual sessions can be changed");
+  assert.equal(staffPath(["manual-sessions"]), "/staff/manual-sessions");
+  assert.equal(staffPath(["manual-sessions", "preview"]), "/staff/manual-sessions/preview");
+  assert.equal(staffPath(["manual-sessions", ID]), null);
   assert.equal(staffPath(["positions", "not-a-uuid", "assign"]), null);
   assert.equal(staffPath(["positions", ID, "assign", "extra"]), null);
   assert.equal(staffPath(["sessions", ID, "assign"]), null);

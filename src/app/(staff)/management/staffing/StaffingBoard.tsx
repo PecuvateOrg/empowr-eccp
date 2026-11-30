@@ -2,23 +2,27 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { venueText, whenText, type Venue } from "@/lib/efn-staffing";
+import { EditManual } from "./ManualSession";
 
 type FilledBy = { name: string; coachId: string | null; response: string | null; isCover: boolean; taskId: string | null } | null;
 type Position = { id: string; role: string; kind: string; additionalReason: string | null; filledBy: FilledBy; withdrawals: number };
 export type StaffSession = {
   id: string; title: string; startsAt: string; endsAt: string; venue: Venue | null; status: string; needsReview: boolean;
   reviewReason: string | null; locked: boolean; positions: Position[];
+  source?: string; sessionType?: string | null; instructions?: string | null;
   coverage: { countedCoaches: number; minimumCoaches: number | null; meetsMinimum: boolean | null; hasHeadCoach: boolean };
 };
 type Coach = { id: string; name: string; grade: string | null };
 const ROLES = ["Head Coach", "Assistant Coach", "Junior Assistant Coach", "Junior Champion", "Other role"];
 const EXTRA = [["shadowing", "Shadowing"], ["mentoring", "Mentoring"], ["practical_assessment", "Practical assessment"], ["head_coach_development", "Head coach development"], ["extra_support", "Extra support"]];
 const REVIEW: Record<string, string> = { time_changed: "The time changed in Members", venue_changed: "The venue changed in Members", cancelled: "Cancelled in Members", missing: "Missing from the Members schedule" };
+// Manual sessions (ECCP #120) are changed here by an admin, not in Members.
+const REVIEW_MANUAL: Record<string, string> = { time_changed: "The time was changed here", venue_changed: "The venue was changed here", cancelled: "Cancelled here" };
 const GRADE: Record<string, string> = { head_coach: "Head coach", assistant_coach: "Assistant coach", junior_assistant_coach: "Junior assistant coach" };
 const field = "rounded-lg border border-border bg-card p-2 text-sm";
 const button = "rounded-lg bg-blue px-3 py-2 text-sm font-bold text-white hover:bg-blue-dark disabled:opacity-50";
 
-export function StaffingBoard({ sessions, coaches }: { sessions: StaffSession[]; coaches: Coach[] }) {
+export function StaffingBoard({ sessions, coaches, isAdmin = false }: { sessions: StaffSession[]; coaches: Coach[]; isAdmin?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ error: boolean; lines: string[] } | null>(null);
@@ -40,7 +44,7 @@ export function StaffingBoard({ sessions, coaches }: { sessions: StaffSession[];
       <h2 id="review-h" className="text-xl font-bold">Waiting for review ({reviews.length})</h2>
       {reviews.length === 0 ? <p className="mt-2 text-sm text-muted">Nothing to review.</p> : <ul className="mt-3 space-y-2">{reviews.map(s =>
         <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-3 text-sm">
-          <span><b>{s.title}</b> · {whenText(s.startsAt, s.endsAt)} · {REVIEW[s.reviewReason ?? ""] ?? "Flagged by the sync"}</span>
+          <span><b>{s.title}</b> · {whenText(s.startsAt, s.endsAt)} · {(s.source === "manual" ? REVIEW_MANUAL : REVIEW)[s.reviewReason ?? ""] ?? "Flagged by the sync"}</span>
           <button type="button" className={button} disabled={busy} onClick={() => post(`sessions/${s.id}/review`, {}, () => "Marked as reviewed.")}>Mark reviewed</button>
         </li>)}</ul>}
     </section>
@@ -52,12 +56,15 @@ export function StaffingBoard({ sessions, coaches }: { sessions: StaffSession[];
           <h3 className="font-bold">{s.title}</h3>
           <span className="text-xs font-bold">{s.status === "cancelled" ? "Cancelled" : s.locked ? "Staffing locked" : s.coverage.hasHeadCoach ? "Head coach in place" : s.positions.some(p => p.filledBy) ? "No head coach yet" : "Unassigned"}</span>
         </div>
-        <p className="text-sm text-muted">{whenText(s.startsAt, s.endsAt)} · {venueText(s.venue)}</p>
+        <p className="text-sm text-muted">{whenText(s.startsAt, s.endsAt)} · {venueText(s.venue)}{s.source === "manual" ? " · Added by staff" : ""}</p>
+        {s.instructions && <p className="mt-1 whitespace-pre-line text-sm">{s.instructions}</p>}
         {s.positions.length === 0 ? <p className="mt-2 text-sm">No places added yet.</p> : <ul className="mt-2 space-y-2">{s.positions.map(p =>
           <PositionRow key={p.id} p={p} coaches={coaches} busy={busy} readOnly={s.status === "cancelled"} post={post} />)}</ul>}
         {s.status !== "cancelled" && (open === s.id
           ? <AddPlace onCancel={() => setOpen(null)} busy={busy} add={(role, kind, reason) => post(`sessions/${s.id}/positions`, { role, kind, additionalReason: reason }, () => `${role} place added.`).then(() => setOpen(null))} />
           : <button type="button" className="mt-3 text-sm font-semibold text-blue" onClick={() => setOpen(s.id)}>+ Add a place</button>)}
+        {isAdmin && s.source === "manual" && s.status !== "cancelled" && new Date(s.startsAt) > new Date() &&
+          <EditManual s={{ ...s, instructions: s.instructions ?? null }} onDone={(lines, error) => setNotice({ error, lines })} />}
       </article>)}</div>
     </section>
   </div>;

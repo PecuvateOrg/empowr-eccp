@@ -16,11 +16,14 @@ export const checkInEnabled = (env: Record<string, string | undefined> = process
   shiftScreensEnabled(env) && env.ECCP_CHECKIN_ENABLED === "true";
 /** Staff actions ECCP forwards: POST /staff/{sessions|positions}/:id/<action>. */
 const STAFF_ACTIONS: Record<string, readonly string[]> = {
-  sessions: ["positions", "review"],
+  sessions: ["positions", "review", "edit"],
   positions: ["assign", "cover"],
   tasks: ["attendance", "remove"],
 };
 export function staffPath(parts: string[]): string | null {
+  // Manual sessions (ECCP #120): create a one-off or school term, or preview its dates first. Admin only (EFN checks).
+  if (parts.length === 1 && parts[0] === "manual-sessions") return "/staff/manual-sessions";
+  if (parts.length === 2 && parts[0] === "manual-sessions" && parts[1] === "preview") return "/staff/manual-sessions/preview";
   const [kind, id, action] = parts;
   if (parts.length !== 3 || !isUuid(id) || !STAFF_ACTIONS[kind]?.includes(action)) return null;
   return `/staff/${kind}/${id}/${action}`;
@@ -62,6 +65,8 @@ const CODES: Record<string, string> = {
   session_not_started: "This session hasn't started yet.",
   not_head_coach: "Only the session's Head Coach can do this.",
   session_started: "This session has already started, so the coach can't be removed here.",
+  members_session: "This session comes from Members. Change it in Members.",
+  bad_dates: "Those choices make no dates, or too many. Check the dates and try again.",
 };
 const GENERIC = "Scheduling is unavailable. Try again shortly.";
 export function efnMessage(status: number, error: unknown): string {
@@ -84,4 +89,10 @@ export const venueText = (v: Venue | null) => (v?.name ? [v.name, v.postcode].fi
 /** yyyy-mm-dd in London, `days` from now. */
 export function londonDate(days = 0, now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date(now.getTime() + days * 86_400_000));
+}
+
+/** "26/10/2026" or "2026-10-26" → "2026-10-26"; anything else is passed on for EFN to refuse. */
+export function isoDate(t: string): string {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t);
+  return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : t;
 }

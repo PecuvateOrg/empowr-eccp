@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { venueText, whenText, type Venue } from "@/lib/efn-staffing";
 
 export type CoachShift = {
-  id: string; kind: "shift" | "training"; role: string; title: string; startsAt: string; endsAt: string; venue: Venue | null;
+  id: string; kind: "shift" | "training"; role: string; title: string; startsAt: string; endsAt: string; venue: Venue | null; instructions?: string | null;
   sessionStatus: string; response: "pending" | "accepted" | "declined" | null; status: string | null; isCover: boolean;
   sessionId?: string; seriesKey?: string | null; attendance?: "unconfirmed" | "attended" | "absent" | "unresolved" | null; checkedInAt?: string | null;
   canCheckIn?: boolean; canSelfConfirm?: boolean;
@@ -69,6 +69,7 @@ export function MyShiftsList({ shifts }: { shifts: CoachShift[] }) {
         </div>
         <p className="text-sm font-semibold text-blue">{whenText(s.startsAt, s.endsAt)}</p>
         <p className="text-sm text-muted">{venueText(s.venue)} · {s.role}{s.isCover ? " · Cover" : ""}</p>
+        {s.instructions && <p className="mt-1 whitespace-pre-line text-sm">{s.instructions}</p>}
         {!cancelled && s.kind === "shift" && s.response === "pending" && <div className="mt-3 flex gap-2">
           <button type="button" disabled={busy === s.id} className={`${button} bg-blue text-white hover:bg-blue-dark`} onClick={() => act(s.id, "response", { response: "accept" }, "Shift accepted.")}>Accept</button>
           <button type="button" disabled={busy === s.id} className={`${button} border border-border text-ink`} onClick={() => act(s.id, "response", { response: "decline" }, "Shift declined.")}>Decline</button>
