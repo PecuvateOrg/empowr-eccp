@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 const plain = (text: string, status: number) =>
   new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
 
-// GET /api/calendar/<token>.ics — a coach's accepted shifts, for Google, Apple or Outlook to subscribe to.
+// GET /api/calendar/<token>.ics — a coach's accepted and pending (tentative) shifts, for Google, Apple or Outlook to subscribe to.
 // The token is the only credential (calendar apps cannot sign in). Never log the URL or the body.
 // If EFN is down we answer 503, never an empty calendar: an empty feed would wipe the coach's shifts.
 export async function GET(_request: Request, { params }: { params: Promise<{ file: string }> }) {

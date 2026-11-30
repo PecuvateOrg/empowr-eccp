@@ -27,7 +27,7 @@ export function CalendarLink({ initialUrl }: { initialUrl: string | null }) {
   const webcal = url?.replace(/^https:/, "webcal:");
   return <section className="mt-8 rounded-xl border border-border bg-card p-4" aria-labelledby="calendar-heading">
     <h2 id="calendar-heading" className="font-bold">Add your shifts to your calendar</h2>
-    <p className="mt-2 text-sm text-muted">Shifts you have accepted appear in your Google, Apple or Outlook calendar, and changes and cancellations follow automatically. Apple and Outlook usually update within a few hours; Google can take up to a day. This page is always up to date.</p>
+    <p className="mt-2 text-sm text-muted">Your shifts appear in your Google, Apple or Outlook calendar (ones you have not answered yet show as tentative until you accept them), and changes and cancellations follow automatically. Apple and Outlook usually update within a few hours; Google can take up to a day. This page is always up to date.</p>
     <p className="mt-2 text-sm text-muted">Keep this link private: anyone with it can see your shifts.</p>
     {notice && <p role={notice.error ? "alert" : "status"} className={`mt-3 rounded-lg border p-3 text-sm font-semibold text-ink ${notice.error ? "border-red bg-red/10" : "border-border bg-blue-pale"}`}>{notice.text}</p>}
     {!url ? <button type="button" disabled={busy} onClick={() => make(false)} className={`${button} mt-4 bg-blue text-white`}>Get my calendar link</button>

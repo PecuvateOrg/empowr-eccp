@@ -24,8 +24,9 @@ function fold(line: string): string {
   return result;
 }
 
-/** What goes in the feed: accepted shifts only. A cancelled session stays in, marked cancelled, so calendars drop it. */
-export const inFeed = (s: FeedShift) => s.response === "accepted";
+/** What goes in the feed: accepted shifts, and pending ones marked tentative (owner, 2026-11-30). Declined and
+ *  training places stay out. A cancelled session stays in, marked cancelled, so calendars drop it. */
+export const inFeed = (s: FeedShift) => s.response === "accepted" || s.response === "pending";
 
 // Calendar apps match events by UID, so an EFN change to a shift updates the same event.
 export function formatShiftCalendar(shifts: FeedShift[], now: Date = new Date()): string {
@@ -37,12 +38,13 @@ export function formatShiftCalendar(shifts: FeedShift[], now: Date = new Date())
     if (!(Date.parse(s.endsAt) > Date.parse(s.startsAt))) continue;
     seen.add(s.id);
     const cancelled = s.sessionStatus === "cancelled";
+    const pending = !cancelled && s.response === "pending";
     const location = s.venue?.name ? [s.venue.name, s.venue.address, s.venue.postcode].filter(Boolean).join(", ") : "";
     lines.push("BEGIN:VEVENT", `UID:${s.id}@eccp.empowrcic.org`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(s.startsAt)}`, `DTEND:${stamp(s.endsAt)}`,
-      `SUMMARY:${escapeText((cancelled ? "Cancelled: " : "") + s.title)}`,
+      `SUMMARY:${escapeText((cancelled ? "Cancelled: " : pending ? "Awaiting your reply: " : "") + s.title)}`,
       ...(location ? [`LOCATION:${escapeText(location)}`] : []),
-      `DESCRIPTION:${escapeText(`${s.kind === "training" ? "Training" : "Role"}: ${s.role}\nDetails and changes: https://eccp.empowrcic.org/my-shifts`)}`,
-      `STATUS:${cancelled ? "CANCELLED" : "CONFIRMED"}`, "TRANSP:OPAQUE", "END:VEVENT");
+      `DESCRIPTION:${escapeText(`${s.kind === "training" ? "Training" : "Role"}: ${s.role}\n${pending ? "Accept or decline: " : "Details and changes: "}https://eccp.empowrcic.org/my-shifts`)}`,
+      `STATUS:${cancelled ? "CANCELLED" : pending ? "TENTATIVE" : "CONFIRMED"}`, "TRANSP:OPAQUE", "END:VEVENT");
   }
   return lines.concat("END:VCALENDAR").map(fold).join("\r\n") + "\r\n";
 }
