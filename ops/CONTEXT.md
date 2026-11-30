@@ -29,3 +29,22 @@ Stored in AWS SSM at `/amplify/d2gj9srl8g530v/main/`: `SUPABASE_URL`, `SUPABASE_
 - Never commit secrets or deploy credentials.
 - New background or scheduled work goes to AWS (EventBridge, or inline in the request), never to Netlify functions.
 - A database change on the shared `empowr-cic` project is applied by Pecuvate maintainers; propose it as SQL in the PR.
+
+## Staffing bookings calendar
+
+Set `ECCP_BOOKINGS_GOOGLE_CALENDAR_ID` in the ECCP Amplify SSM path to the
+calendar ID from Google Calendar's Integrate calendar settings, then redeploy.
+Use Google sharing to give the relevant staffing team read access. The embed
+uses each staff member's Google session. Keep the calendar private and use the
+calendar ID, never a secret iCal address. Staff can open the calendar in a new
+tab if their browser blocks sign-in within the embed.
+
+After deployment, visit Management → Staffing with a staff account and verify
+that the week view shows a known booking when signed in to Google with access.
+Confirm a Google account without access cannot read bookings.
+
+Coaches connect their own calendars through My Shifts → Add your shifts to
+your calendar. The existing subscription shows accepted shifts, including
+assignments to manually created sessions and school terms. Verify with a
+coach-owned test subscription and an accepted test shift. Calendar providers
+decide when subscriptions refresh.
