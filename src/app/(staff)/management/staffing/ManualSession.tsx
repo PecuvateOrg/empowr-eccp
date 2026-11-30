@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { whenText } from "@/lib/efn-staffing";
+import { isoDate, whenText } from "@/lib/efn-staffing";
 
 // Manual sessions (ECCP #120): after-school clubs and external events that Members doesn't schedule.
 // EFN makes the dates and runs every staffing rule; this form only collects the choices and shows EFN's preview.
@@ -11,7 +11,9 @@ const button = "rounded-lg bg-blue px-3 py-2 text-sm font-bold text-white hover:
 const DAYS = [[1, "Mon"], [2, "Tue"], [3, "Wed"], [4, "Thu"], [5, "Fri"], [6, "Sat"], [7, "Sun"]] as const;
 const ROLES = ["Head Coach", "Assistant Coach", "Junior Assistant Coach", "Other role"];
 const TYPES = [["after_school_club", "After-school club"], ["external_event", "External event"], ["other", "Other"]];
-type Preview = { sessions: { date: string; startsAt: string; endsAt: string; exists: boolean }[]; excluded: string[] };
+type Clash = { date: string; title: string; startsAt: string; endsAt: string; venue: string | null; fromMembers: boolean };
+type Preview = { sessions: { date: string; startsAt: string; endsAt: string; exists: boolean }[]; excluded: string[]; clashes?: Clash[] };
+
 
 async function send(path: string, body: object): Promise<{ ok: boolean; data: Record<string, unknown> }> {
   try {
@@ -39,7 +41,7 @@ export function NewSessionForm() {
     venue: { name: f.venueName, address: f.address, postcode: f.postcode },
     startTime: f.startTime, endTime: f.endTime, repeat: f.repeat,
     ...(f.repeat === "once" ? { date: f.date } : { from: f.from, to: f.to, weekdays: days }),
-    excluded: f.excluded.split(/[\s,]+/).filter(Boolean),
+    excluded: f.excluded.split(/[\s,]+/).filter(Boolean).map(isoDate),
     positions: Object.entries(places).filter(([, n]) => n > 0).map(([role, count]) => ({ role, count })),
   });
   async function run(create: boolean) {
@@ -48,7 +50,7 @@ export function NewSessionForm() {
     if (!r.ok) setMsg({ error: true, text: String(r.data.error ?? "Something went wrong. Try again.") });
     else if (!create) setPreview(r.data as unknown as Preview);
     else {
-      setMsg({ error: false, text: `Created ${r.data.created ?? 0} session(s)${Number(r.data.existing) ? `; ${r.data.existing} already existed` : ""}. Assign coaches below.` });
+      setMsg({ error: false, text: `Created ${r.data.created ?? 0} session(s)${Number(r.data.existing) ? `; ${r.data.existing} already existed` : ""}. Assign coaches below; the board shows the next 8 weeks, so later dates appear as they come into view.` });
       setPreview(null); setSeriesId(crypto.randomUUID()); setOpen(false); router.refresh();
     }
     setBusy(false);
@@ -85,7 +87,7 @@ export function NewSessionForm() {
           <label key={n} className="mr-3"><input type="checkbox" checked={days.includes(n)} onChange={e => { setDays(e.target.checked ? [...days, n] : days.filter(d => d !== n)); setPreview(null); }} /> {l}</label>)}
           {days.length > 1 && <p className="mt-1 text-muted">Each weekday is its own series, so &quot;assign the whole series&quot; on a Monday fills Mondays only.</p>}
         </fieldset>
-        <label className="grid gap-1 sm:col-span-2">Dates to leave out (half-term, INSET, closures)<input className={field} value={f.excluded} onChange={set("excluded")} placeholder="2026-10-26, 2026-10-27" /></label>
+        <label className="grid gap-1 sm:col-span-2">Dates to leave out (half-term, INSET, closures)<input className={field} value={f.excluded} onChange={set("excluded")} placeholder="26/10/2026, 27/10/2026" /></label>
       </div>}
     <fieldset className="mt-3"><legend className="font-semibold">Places on each date</legend>
       <div className="flex flex-wrap gap-3">{ROLES.map(r => <label key={r} className="flex items-center gap-1">{r}
@@ -96,6 +98,10 @@ export function NewSessionForm() {
       <p className="font-semibold">{fresh} new date(s){preview.excluded.length ? `, ${preview.excluded.length} left out` : ""}:</p>
       <ul className="mt-1 columns-2 sm:columns-3">{preview.sessions.map(s => <li key={s.date}>{whenText(s.startsAt, s.endsAt)}{s.exists ? " (already made)" : ""}</li>)}</ul>
       {preview.excluded.length > 0 && <p className="mt-1 text-muted">Left out: {preview.excluded.map(dayText).join(", ")}</p>}
+      {!!preview.clashes?.length && <div role="alert" className="mt-2 rounded-lg border border-red bg-red/10 p-2">
+        <p className="font-semibold">{preview.clashes.length} date(s) overlap a session that already exists. Check this isn&apos;t the same session twice:</p>
+        <ul className="mt-1">{preview.clashes.slice(0, 10).map((c, i) => <li key={i}>{whenText(c.startsAt, c.endsAt)} · {c.title}{c.venue ? ` · ${c.venue}` : ""}{c.fromMembers ? " (from Members)" : ""}</li>)}</ul>
+      </div>}
     </div>}
     <div className="mt-3 flex flex-wrap gap-2">
       <button type="button" className={button} disabled={busy} onClick={() => run(false)}>Preview dates</button>
@@ -121,7 +127,9 @@ export function EditManual({ s, onDone }: { s: { id: string; title: string; star
     if (!r.ok) onDone([String(r.data.error ?? "Something went wrong. Try again.")], true);
     else {
       const flagged = Number(r.data.flagged ?? 0);
-      onDone([`${verb} ${r.data.changed ?? 0} date(s).`, ...(flagged ? [`${flagged} date(s) already had coaches, so they're waiting for review above. Tell those coaches.`] : [])], false);
+      const skipped = (r.data.skipped ?? []) as string[];
+      onDone([`${verb} ${r.data.changed ?? 0} date(s).`, ...(flagged ? [`${flagged} date(s) already had coaches, so they're waiting for review above. Tell those coaches.`] : []),
+        ...skipped.map(t => "Not changed · " + t)], skipped.length > 0);
       setOpen(false); router.refresh();
     }
     setBusy(false);

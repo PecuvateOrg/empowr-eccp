@@ -90,3 +90,9 @@ export const venueText = (v: Venue | null) => (v?.name ? [v.name, v.postcode].fi
 export function londonDate(days = 0, now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date(now.getTime() + days * 86_400_000));
 }
+
+/** "26/10/2026" or "2026-10-26" → "2026-10-26"; anything else is passed on for EFN to refuse. */
+export function isoDate(t: string): string {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t);
+  return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : t;
+}
