@@ -7,14 +7,22 @@ const base: FeedShift = { id: "a1", kind: "shift", role: "Head Coach", title: "C
   endsAt: "2027-01-11T16:30:00Z", venue: { name: "Hall", address: null, postcode: "AB1 2CD" }, sessionStatus: "scheduled", response: "accepted" };
 const now = new Date("2026-12-01T00:00:00Z");
 
-test("accepted shifts only, with escaped text and UTC times", () => {
+test("accepted and pending shifts, not declined, with escaped text and UTC times", () => {
   const ics = formatShiftCalendar([base, { ...base, id: "p", response: "pending" }, { ...base, id: "d", response: "declined" }], now);
-  assert.equal((ics.match(/BEGIN:VEVENT/g) ?? []).length, 1);
+  assert.equal((ics.match(/BEGIN:VEVENT/g) ?? []).length, 2);
+  assert.doesNotMatch(ics, /UID:d@/);
   assert.match(ics, /UID:a1@eccp\.empowrcic\.org/);
   assert.match(ics, /SUMMARY:Club\\, Monday\\; late/);
   assert.match(ics, /DTSTART:20270111T153000Z/);
   assert.match(ics, /LOCATION:Hall\\, AB1 2CD/);
   assert.ok(ics.endsWith("END:VCALENDAR\r\n"));
+});
+
+test("a pending shift is tentative and says it needs a reply", () => {
+  const ics = formatShiftCalendar([{ ...base, response: "pending" }], now);
+  assert.match(ics, /STATUS:TENTATIVE/);
+  assert.match(ics, /SUMMARY:Awaiting your reply: /);
+  assert.match(ics, /Accept or decline: https/);
 });
 
 test("a cancelled session stays in the feed marked cancelled", () => {
