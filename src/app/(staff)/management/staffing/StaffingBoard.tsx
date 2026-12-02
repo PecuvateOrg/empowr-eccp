@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { venueText, whenText, type Venue } from "@/lib/efn-staffing";
+import { ExpectedAttendance, type CountSettings } from "./ExpectedAttendance";
 import { EditManual } from "./ManualSession";
 
 type FilledBy = { name: string; coachId: string | null; response: string | null; isCover: boolean; taskId: string | null } | null;
@@ -9,6 +10,7 @@ type Position = { id: string; role: string; kind: string; additionalReason: stri
 export type StaffSession = {
   id: string; title: string; startsAt: string; endsAt: string; venue: Venue | null; status: string; needsReview: boolean;
   reviewReason: string | null; locked: boolean; positions: Position[];
+  attendance?: CountSettings | null;
   source?: string; sessionType?: string | null; instructions?: string | null;
   coverage: { countedCoaches: number; minimumCoaches: number | null; meetsMinimum: boolean | null; hasHeadCoach: boolean };
 };
@@ -22,7 +24,7 @@ const GRADE: Record<string, string> = { head_coach: "Head coach", assistant_coac
 const field = "rounded-lg border border-border bg-card p-2 text-sm";
 const button = "rounded-lg bg-blue px-3 py-2 text-sm font-bold text-white hover:bg-blue-dark disabled:opacity-50";
 
-export function StaffingBoard({ sessions, coaches }: { sessions: StaffSession[]; coaches: Coach[] }) {
+export function StaffingBoard({ sessions, coaches, registers = false }: { sessions: StaffSession[]; coaches: Coach[]; registers?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ error: boolean; lines: string[] } | null>(null);
@@ -57,6 +59,7 @@ export function StaffingBoard({ sessions, coaches }: { sessions: StaffSession[];
           <span className="text-xs font-bold">{s.status === "cancelled" ? "Cancelled" : s.locked ? "Staffing locked" : s.coverage.hasHeadCoach ? "Head coach in place" : s.positions.some(p => p.filledBy) ? "No head coach yet" : "Unassigned"}</span>
         </div>
         <p className="text-sm text-muted">{whenText(s.startsAt, s.endsAt)} · {venueText(s.venue)}{s.source === "manual" ? " · Added by staff" : ""}</p>
+        {registers && s.source === "manual" && s.status !== "cancelled" && s.attendance?.mode === "count" && <ExpectedAttendance key={`${s.id}:${s.attendance.revision}`} id={s.id} attendance={s.attendance} />}
         {s.instructions && <p className="mt-1 whitespace-pre-line text-sm">{s.instructions}</p>}
         {s.positions.length === 0 ? <p className="mt-2 text-sm">No places added yet.</p> : <ul className="mt-2 space-y-2">{s.positions.map(p =>
           <PositionRow key={p.id} p={p} coaches={coaches} busy={busy} readOnly={s.status === "cancelled"} post={post} />)}</ul>}

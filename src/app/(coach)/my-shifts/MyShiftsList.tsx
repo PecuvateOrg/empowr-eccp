@@ -18,7 +18,7 @@ const OTHER = "Something else";
 const MISSED_CHECK_IN = ["I forgot to tap I'm Here", "I didn't know I had to check in", "My phone was flat or had no signal", "The I'm Here button didn't work", OTHER];
 const button = "rounded-lg px-4 py-2 text-sm font-bold disabled:opacity-50";
 
-export function MyShiftsList({ shifts }: { shifts: CoachShift[] }) {
+export function MyShiftsList({ shifts, registers = false }: { shifts: CoachShift[]; registers?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
@@ -79,6 +79,8 @@ export function MyShiftsList({ shifts }: { shifts: CoachShift[] }) {
           return n > 1 && <button type="button" disabled={busy === s.id} className="mt-2 text-sm font-semibold text-blue disabled:opacity-50"
             onClick={() => act(s.id, "response", { response: "accept", scope: "series" }, `${n} shifts accepted.`)}>Accept this and the {n - 1} later {n - 1 === 1 ? "date" : "dates"} in this series</button>;
         })()}
+        {registers && !cancelled && s.kind === "shift" && s.response === "accepted" &&
+          <a href={`/my-shifts/register/${s.id}`} className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-border px-4 py-2 text-sm font-bold text-blue">Open register</a>}
         {s.canCheckIn && <button type="button" disabled={busy === s.id} className="mt-3 w-full rounded-xl bg-blue px-4 py-4 text-lg font-bold text-white hover:bg-blue-dark disabled:opacity-50 sm:w-auto" onClick={() => act(s.id, "check-in", {}, "You're checked in. Have a great session!")}>I&apos;m Here</button>}
         {s.attendance === "attended" && s.checkedInAt && <p className="mt-3 text-sm font-bold text-ink">✓ Checked in at {timeOnly(s.checkedInAt)}</p>}
         {s.attendance && s.attendance !== "unconfirmed" && !(s.attendance === "attended" && s.checkedInAt) && <p className="mt-3 text-sm font-bold text-ink">{ATTENDANCE[s.attendance]}</p>}
