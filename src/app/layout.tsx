@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Nunito } from "next/font/google";
 import "./globals.css";
+import PostHogProvider from "@/components/PostHogProvider";
+import CookieConsentBanner from "@/components/CookieConsentBanner";
 import { INSTALL_CAPTURE } from "@/lib/install-capture";
 
 const nunito = Nunito({
@@ -27,7 +29,10 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE }} />
       </head>
       <body className="font-sans antialiased">
-        {children}
+        <PostHogProvider>
+          {children}
+          <CookieConsentBanner />
+        </PostHogProvider>
       </body>
     </html>
   );
