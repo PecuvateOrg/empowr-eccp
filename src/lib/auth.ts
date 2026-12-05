@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import { getDb } from "./supabase";
 import { hasCoachPermission, type AdminRole, type CoachPermission } from "./coach-permissions";
@@ -164,12 +165,24 @@ export async function getCurrentCoach(): Promise<Coach | null> {
   return coach ?? null;
 }
 
+/** This login's reference for EFN register grants: a hash of the session token, never the token. */
+export const sessionRefFor = (token: string) => createHash("sha256").update(token).digest("base64url");
+
+export async function currentSessionRef(): Promise<string | null> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  return token ? sessionRefFor(token) : null;
+}
+
 export async function signOut(): Promise<void> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
 
   if (token) {
-    await getDb().from("coach_sessions").delete().eq("refresh_token", token);
+    const db = getDb();
+    const { data: session } = await db.from("coach_sessions").select("coach_id").eq("refresh_token", token).maybeSingle();
+    // Members register access opened from this login ends with it (best effort; grants also expire).
+    if (session) await (await import("./efn-client")).efn("/register/revoke-session", { coachId: session.coach_id, sessionRef: sessionRefFor(token) }, { method: "POST", body: {} });
+    await db.from("coach_sessions").delete().eq("refresh_token", token);
   }
 
   cookieStore.delete(SESSION_COOKIE);
