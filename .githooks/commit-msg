@@ -1,0 +1,6 @@
+#!/bin/sh
+# Tags docs-only commits [skip-cd] so Amplify skips the paid build. Runs the workspace's shared
+# hook when it is on this machine; does nothing elsewhere.
+H="$HOME/projects/_config/scripts/git-hooks/amplify-skip-cd.sh"
+[ -x "$H" ] || exit 0
+exec "$H" commit-msg "$@"
