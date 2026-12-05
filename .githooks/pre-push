@@ -2,6 +2,10 @@
 # Runs the same checks as the GitHub "verify" job before anything is pushed, so a
 # red branch never reaches GitHub. Installed by `pnpm install` (the `prepare`
 # script sets core.hooksPath). Skip once, deliberately: git push --no-verify
+# Refuse a push whose newest commit says [skip-cd] while it changes app code (the workspace's
+# shared hook, when it is on this machine).
+H="$HOME/projects/_config/scripts/git-hooks/amplify-skip-cd.sh"
+if [ -x "$H" ]; then "$H" pre-push "$@" || exit 1; fi
 cd "$(git rev-parse --show-toplevel)/src" || exit 1
 # Use pnpm if it is on PATH, otherwise corepack's copy (the README's setup only
 # installs corepack, and a bare `pnpm` there blocked every push).
