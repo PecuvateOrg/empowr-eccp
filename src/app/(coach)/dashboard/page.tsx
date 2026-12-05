@@ -8,8 +8,9 @@ import { efn } from "@/lib/efn-client";
 import { coachUnreadCount } from "@/lib/coach-messages";
 import { coachingGradeEnabled, toCoachingGrade } from "@/lib/coaching-grade";
 import { getDb } from "@/lib/supabase";
-import { efnMessage, londonDate, shiftScreensEnabled, venueText, whenText } from "@/lib/efn-staffing";
+import { checkInEnabled, efnMessage, londonDate, shiftScreensEnabled, venueText, whenText } from "@/lib/efn-staffing";
 import type { CoachShift } from "@/app/(coach)/my-shifts/MyShiftsList";
+import { CoachShiftCheckIn } from "@/components/CoachShiftCheckIn";
 import { FreelancerOnboardingCard } from "@/components/FreelancerOnboardingCard";
 
 export const dynamic = "force-dynamic";
@@ -21,8 +22,15 @@ export default async function CoachDashboardPage() {
  const shiftsEnabled = shiftScreensEnabled();
  const shiftResult = shiftsEnabled ? await efn(`/shifts?from=${londonDate(-1)}`, { coachId: coach.id }) : null;
  const shifts = shiftResult && Array.isArray(shiftResult.data.shifts) ? shiftResult.data.shifts as CoachShift[] : null;
- const upcoming = (shifts ?? []).filter(s => s.sessionStatus !== "cancelled" && s.response !== "declined" && new Date(s.endsAt).getTime() > new Date(londonDate()).getTime()).sort((a,b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
+ const today = londonDate();
+ const activeShifts = (shifts ?? []).filter(s => s.sessionStatus !== "cancelled" && s.response !== "declined")
+  .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+ const upcoming = activeShifts.filter(s => Date.parse(s.endsAt) > Date.parse(today));
  const nextShift = upcoming[0];
+ const attendanceEnabled = checkInEnabled();
+ const attendanceShifts = attendanceEnabled ? activeShifts.filter(s => s.canCheckIn ||
+  (s.attendance === "attended" && s.checkedInAt && londonDate(0, new Date(s.checkedInAt)) === today)) : [];
+ const displayedShifts = activeShifts.filter(s => s === nextShift || attendanceShifts.includes(s));
  const pending = upcoming.filter(s => s.kind === "shift" && s.response === "pending").length;
  const messagingEnabled = process.env.ECCP_MESSAGING_ENABLED === "true";
  const unreadMessages = messagingEnabled ? await coachUnreadCount(coach.id).catch(() => null) : null;
@@ -46,13 +54,16 @@ export default async function CoachDashboardPage() {
    {!shiftsEnabled ? <p className="mt-3 text-sm text-muted">Shift scheduling is not enabled.</p>
     : !shifts ? <p role="alert" className="mt-3 text-sm text-muted">{efnMessage(shiftResult?.status ?? 503, shiftResult?.data.error)}</p>
     : <>
-      {nextShift ? <Link href="/my-shifts" className="mt-4 block rounded-xl border border-border p-4 hover:bg-blue-pale focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue">
-       <p className="text-xs font-bold uppercase tracking-wide text-muted">Next upcoming shift</p>
-       <h3 className="mt-2 font-bold text-ink">{nextShift.title}</h3>
-       <p className="mt-1 text-sm font-semibold text-blue">{whenText(nextShift.startsAt, nextShift.endsAt)}</p>
-       <p className="mt-1 text-sm text-muted">{venueText(nextShift.venue)} · {nextShift.role}</p>
-       <p className="mt-2 text-xs font-semibold text-muted">{nextShift.response === "pending" ? "Waiting for your answer" : nextShift.response === "accepted" ? "Accepted" : "Assigned"}</p>
-      </Link> : <p className="mt-3 text-sm text-muted">You have no upcoming shifts.</p>}
+      {displayedShifts.length > 0 ? <div className="mt-4 space-y-3">
+       {displayedShifts.map(shift => <article key={shift.id} className="rounded-xl border border-border p-4">
+        {shift === nextShift && <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">Next upcoming shift</p>}
+        <h3 className="font-bold text-ink"><Link href="/my-shifts" className="hover:underline">{shift.title}</Link></h3>
+        <p className="mt-1 text-sm font-semibold text-blue">{whenText(shift.startsAt, shift.endsAt)}</p>
+        <p className="mt-1 text-sm text-muted">{venueText(shift.venue)} · {shift.role}</p>
+        <p className="mt-2 text-xs font-semibold text-muted">{shift.response === "pending" ? "Waiting for your answer" : shift.response === "accepted" ? "Accepted" : "Assigned"}</p>
+        {attendanceEnabled && <CoachShiftCheckIn shift={shift} />}
+       </article>)}
+      </div> : <p className="mt-3 text-sm text-muted">You have no upcoming shifts.</p>}
       {pending > 0 && <Link href="/my-shifts" className="mt-3 inline-block text-sm font-bold text-blue hover:underline">{pending} {pending === 1 ? "shift is" : "shifts are"} waiting for your response →</Link>}
      </>}
   </section>
