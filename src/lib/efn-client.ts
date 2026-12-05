@@ -6,7 +6,7 @@ import "server-only";
 // the coach path can never reach the staff endpoints. Response bodies hold names: never log them.
 
 const BASE = "https://efn-dashboard.empowrcic.org/api/eccp/v1";
-export type As = { coachId: string } | { staffId: string } | { system: string };
+export type As = { coachId: string; sessionRef?: string } | { staffId: string } | { system: string };
 export type EfnResult = { status: number; data: Record<string, unknown> };
 
 export async function efn(path: string, as: As, init: { method?: "GET" | "POST"; body?: unknown } = {}): Promise<EfnResult> {
@@ -18,7 +18,7 @@ export async function efn(path: string, as: As, init: { method?: "GET" | "POST";
       method: init.method ?? "GET",
       headers: {
         Authorization: `Bearer ${key}`,
-        ...("staffId" in as ? { "X-ECCP-Staff-Id": as.staffId } : "system" in as ? { "X-ECCP-System": as.system } : { "X-ECCP-Coach-Id": as.coachId }),
+        ...("staffId" in as ? { "X-ECCP-Staff-Id": as.staffId } : "system" in as ? { "X-ECCP-System": as.system } : { "X-ECCP-Coach-Id": as.coachId, ...(as.sessionRef ? { "X-ECCP-Session-Ref": as.sessionRef } : {}) }),
         ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
       },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
