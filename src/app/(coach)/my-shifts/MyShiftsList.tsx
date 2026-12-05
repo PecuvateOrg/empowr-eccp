@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { CoachShiftCheckIn } from "@/components/CoachShiftCheckIn";
 import { venueText, whenText, type Venue } from "@/lib/efn-staffing";
 
 export type CoachShift = {
@@ -9,11 +10,9 @@ export type CoachShift = {
   sessionId?: string; seriesKey?: string | null; attendance?: "unconfirmed" | "attended" | "absent" | "unresolved" | null; checkedInAt?: string | null;
   canCheckIn?: boolean; canSelfConfirm?: boolean;
 };
-const timeOnly = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
 // A Members series can run on several weekdays; "the series" = same weekday and UK start time.
 const slotFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const slot = (iso: string) => slotFmt.format(new Date(iso));
-const ATTENDANCE: Record<string, string> = { attended: "Attendance confirmed", absent: "Marked absent", unresolved: "Waiting for staff to confirm" };
 const OTHER = "Something else";
 const MISSED_CHECK_IN = ["I forgot to tap I'm Here", "I didn't know I had to check in", "My phone was flat or had no signal", "The I'm Here button didn't work", OTHER];
 const button = "rounded-lg px-4 py-2 text-sm font-bold disabled:opacity-50";
@@ -22,7 +21,7 @@ export function MyShiftsList({ shifts, registers = false }: { shifts: CoachShift
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
-  async function act(id: string, action: "response" | "withdraw" | "check-in" | "confirm-attendance", body: object, ok: string) {
+  async function act(id: string, action: "response" | "withdraw" | "confirm-attendance", body: object, ok: string) {
     setBusy(id); setNotice(null);
     try {
       const res = await fetch(`/api/shifts/${id}/${action}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -81,9 +80,7 @@ export function MyShiftsList({ shifts, registers = false }: { shifts: CoachShift
         })()}
         {registers && !cancelled && s.kind === "shift" && s.response === "accepted" &&
           <a href={`/my-shifts/register/${s.id}`} className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-border px-4 py-2 text-sm font-bold text-blue">Open register</a>}
-        {s.canCheckIn && <button type="button" disabled={busy === s.id} className="mt-3 w-full rounded-xl bg-blue px-4 py-4 text-lg font-bold text-white hover:bg-blue-dark disabled:opacity-50 sm:w-auto" onClick={() => act(s.id, "check-in", {}, "You're checked in. Have a great session!")}>I&apos;m Here</button>}
-        {s.attendance === "attended" && s.checkedInAt && <p className="mt-3 text-sm font-bold text-ink">✓ Checked in at {timeOnly(s.checkedInAt)}</p>}
-        {s.attendance && s.attendance !== "unconfirmed" && !(s.attendance === "attended" && s.checkedInAt) && <p className="mt-3 text-sm font-bold text-ink">{ATTENDANCE[s.attendance]}</p>}
+        <CoachShiftCheckIn shift={s} disabled={busy === s.id} />
         {s.canSelfConfirm && <div className="mt-3 rounded-lg border border-border bg-blue-pale p-3 text-sm">
           <p>You didn&apos;t check in for this shift. Check-in confirms your hours for payment.</p>
           {confirming !== s.id
