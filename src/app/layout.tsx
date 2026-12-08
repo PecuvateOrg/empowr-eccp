@@ -13,7 +13,10 @@ const nunito = Nunito({
 
 export const metadata: Metadata = {
   title: "Empowr ECCP",
+  metadataBase: new URL("https://eccp.empowrcic.org"),
   manifest: "/manifest.webmanifest",
+  // "./" resolves to each page's own URL (ARS R4).
+  alternates: { canonical: "./" },
   icons: { icon: "/eccp-app-icon.svg", apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "Empowr ECCP", statusBarStyle: "default" },
   description: "Empowr's pathway from member to certified coach.",
