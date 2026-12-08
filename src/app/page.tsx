@@ -118,6 +118,33 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* A plain link an AI agent can follow, plus where the programme runs
+          (ARS X1, U3). Satellite sites route enquiries to the main site's
+          contact page (company/operations/contact-routing.md). */}
+      <section
+        aria-labelledby="start-heading"
+        className="w-full max-w-6xl px-5 py-16 text-center sm:px-8"
+      >
+        <h2
+          className="text-2xl font-bold tracking-[-0.03em] text-ink sm:text-3xl"
+          id="start-heading"
+        >
+          Want to become a Champion?
+        </h2>
+        <p className="mx-auto mt-3 max-w-[610px] text-[1.05rem] leading-[1.6] text-muted">
+          Empowr CIC runs its sessions in south-east London, and every Empowr
+          coach starts as a Champion. Contact the Empowr team to find out how to
+          get involved.
+        </p>
+        <a
+          className="mt-6 inline-flex items-center gap-2 rounded-full bg-blue px-[22px] py-[13px] font-extrabold text-white hover:bg-blue-dark"
+          href="https://www.empowrcic.org/contact"
+        >
+          Get in touch
+          <ArrowRight aria-hidden="true" className="size-5" />
+        </a>
+      </section>
     </main>
   );
 }
