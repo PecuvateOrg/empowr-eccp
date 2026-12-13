@@ -137,7 +137,7 @@ export function AppShell({
 
       <div
         data-shell-scroll
-        className="flex-1 overflow-y-auto pt-12 pb-[calc(64px+env(safe-area-inset-bottom))] md:pt-0 md:pb-0"
+        className="relative flex-1 overflow-y-auto pt-12 pb-[calc(64px+env(safe-area-inset-bottom))] md:pt-0 md:pb-0"
       >
         <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-10 lg:px-8">{children}</div>
       </div>
