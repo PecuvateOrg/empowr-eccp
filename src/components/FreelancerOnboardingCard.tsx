@@ -11,9 +11,13 @@ const TEXT: Record<string, { label: string; body: string }> = {
   ready: { label: "Ready", body: "You're certified. Become an Empowr freelancer to accept shifts and get paid: it takes about five minutes." },
 };
 
-export async function FreelancerOnboardingCard({ coachId }: { coachId: string }) {
+/** EFN's onboarding state for this coach, or null when EFN is unavailable or answers something unknown. */
+export async function freelancerOnboardingState(coachId: string): Promise<string | null> {
   const r = await efn("/onboarding", { coachId });
-  const state = typeof r.data.state === "string" && TEXT[r.data.state] ? r.data.state : null;
+  return typeof r.data.state === "string" && TEXT[r.data.state] ? r.data.state : null;
+}
+
+export function FreelancerOnboardingCard({ state }: { state: string | null }) {
   const t = state ? TEXT[state] : null;
   const locked = state !== "ready";
   return <section className={`rounded-2xl border border-border bg-card p-6 ${state === "not_certified" ? "opacity-60" : ""}`} aria-label="Become an Empowr freelancer">

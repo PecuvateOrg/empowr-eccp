@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { runRenewalReminders } from "@/lib/renewal-reminders";
+import { runFreelancerReadyEmails } from "@/lib/freelancer-ready-email";
 
 // Daily 08:00 UTC on Amplify: EventBridge API destination → this route
 // (_config/guides/amplify-scheduled-calls.md). On Netlify the scheduled
@@ -21,7 +22,14 @@ export async function POST(request: Request) {
   try {
     const result = await runRenewalReminders();
     console.log("[cron/renewal-reminders]", JSON.stringify(result));
-    return NextResponse.json(result);
+    // Same daily run: the once-per-coach "you can become a freelancer" email. Its failure
+    // never fails the renewal sweep, which has already done its work.
+    const freelancerReady = await runFreelancerReadyEmails().catch((cause: unknown) => {
+      console.error("[cron/freelancer-ready-email] failed", cause instanceof Error ? cause.message : String(cause));
+      return { error: "failed" };
+    });
+    console.log("[cron/freelancer-ready-email]", JSON.stringify(freelancerReady));
+    return NextResponse.json({ ...result, freelancerReady });
   } catch (cause) {
     console.error(
       "[cron/renewal-reminders] failed",
