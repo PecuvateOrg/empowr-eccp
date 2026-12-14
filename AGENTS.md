@@ -5,6 +5,7 @@ Routing only. Find the task, then read its "Read first" files in order.
 | Task | Go to | Read | Skills |
 |---|---|---|---|
 | **Before any work here** | `.` | `NON-NEGOTIABLES.md` | — |
+| Write a DEVLOG or memory entry (this repo is public) | `../workspace-docs/empowr-eccp/` | its `DEVLOG.md` / `memory.md` | — |
 | **Design: look, colours, components** | `design-system/` | `design-system/MASTER.md` (then the Empowr brand kit it names) | — |
 | Feature specification or architecture | `planning/` | `CONTEXT.md` | — |
 | UI, routes, components, or application code | `src/` | `CONTEXT.md` | `/webapp-testing` |
