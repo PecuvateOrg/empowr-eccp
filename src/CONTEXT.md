@@ -2,6 +2,8 @@
 
 This directory is the self-contained Next.js application and the working directory for every pnpm command.
 
+Next.js here has breaking changes from older versions: read the guide in `node_modules/next/dist/docs/` before writing code. (`agentRules: false` in `next.config.ts` stops `next dev` writing this as `src/AGENTS.md`.)
+
 ## Structure
 
 - `app/` — App Router layouts, pages, and route handlers

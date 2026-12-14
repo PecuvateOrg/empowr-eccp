@@ -11,6 +11,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Stop `next dev` writing src/AGENTS.md: it would override the root routing (MWP no-src-adapters).
+  agentRules: false,
   async headers() {
     return [
       {
