@@ -11,7 +11,8 @@ import { getDb } from "@/lib/supabase";
 import { checkInEnabled, efnMessage, londonDate, shiftScreensEnabled, venueText, whenText } from "@/lib/efn-staffing";
 import type { CoachShift } from "@/app/(coach)/my-shifts/MyShiftsList";
 import { CoachShiftCheckIn } from "@/components/CoachShiftCheckIn";
-import { FreelancerOnboardingCard } from "@/components/FreelancerOnboardingCard";
+import { FreelancerOnboardingCard, freelancerOnboardingState } from "@/components/FreelancerOnboardingCard";
+import { FreelancerReadyWelcome } from "@/components/FreelancerReadyWelcome";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,8 @@ export default async function CoachDashboardPage() {
  if (!coach) redirect("/login");
  const [progress, attempts] = await Promise.all([getProgress(coach.id), getAttempts(coach.id)]);
  const shiftsEnabled = shiftScreensEnabled();
+ const showFreelancer = shiftsEnabled && coach.admin_role === "coach";
+ const freelancerState = showFreelancer ? await freelancerOnboardingState(coach.id) : null;
  const shiftResult = shiftsEnabled ? await efn(`/shifts?from=${londonDate(-1)}`, { coachId: coach.id }) : null;
  const shifts = shiftResult && Array.isArray(shiftResult.data.shifts) ? shiftResult.data.shifts as CoachShift[] : null;
  const today = londonDate();
@@ -43,6 +46,7 @@ export default async function CoachDashboardPage() {
  const passed = attempts.some(a => a.passed);
  const status = passed ? "Completed" : completed === 0 ? "Not started" : "In progress";
  return <main>
+  {freelancerState === "ready" && <FreelancerReadyWelcome firstName={coach.full_name.split(" ")[0]} />}
   <p className="text-xs font-black uppercase tracking-widest text-red-dark">Empowr Certified Coaching Programme</p>
   <h1 className="mt-3 text-ink text-xl font-bold tracking-tight sm:text-2xl">Welcome back, {coach.full_name.split(" ")[0]}!</h1>
   <p className="mt-3 max-w-3xl text-muted">Your coaching hub — check shifts, stay connected and keep your training up to date.</p>
@@ -108,7 +112,7 @@ export default async function CoachDashboardPage() {
     <p className="mt-2 text-sm text-muted">Your coaching grade, contact details and availability.</p>
     <Link className="mt-4 inline-flex rounded-full border border-blue px-4 py-2 text-sm font-bold text-blue-dark hover:bg-blue-pale" href="/profile">View profile</Link>
    </section>
-   {shiftsEnabled && coach.admin_role === "coach" && <FreelancerOnboardingCard coachId={coach.id} />}
+   {showFreelancer && <FreelancerOnboardingCard state={freelancerState} />}
    {can(coach, "view_management") && <section className="rounded-2xl border border-border bg-card p-6">
     <h2 className="text-lg font-bold text-ink">Management</h2>
     <p className="mt-2 text-sm text-muted">Open the staff management area.</p>
