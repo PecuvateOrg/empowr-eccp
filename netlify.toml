@@ -4,7 +4,7 @@
   publish = ".next"
 
 [build.environment]
-  NODE_VERSION = "22"
+  NODE_VERSION = "24"
 
 # Resolved relative to `base`, i.e. src/netlify/functions — same convention as
 # Empowr Members and PecuvateDashboard.
