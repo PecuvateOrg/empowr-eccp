@@ -29,7 +29,7 @@ Programme identity and terminology come from `~/projects/vaults/EMPOWR CIC/entit
 
 ## Known Decisions and Constraints
 
-- The repository is public under `PecuvateOrg` so `EmpowrCIC` can contribute through a fork and pull request.
+- The repository is public under `PecuvateOrg` so `EmpowrCIC` can contribute through a branch and pull request in this repo.
 - Private operational state lives in the parent workspace, not this repository.
 - Do not assume ECCP can reuse the shared `empowr-cic` Supabase Auth setup: that Auth namespace is already owned by Empowr Members and requires an explicit architecture decision.
 - The project uses Next.js App Router, TypeScript strict mode, Tailwind CSS 4, pnpm 11.22.0, and AWS Amplify.
