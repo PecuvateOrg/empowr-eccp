@@ -28,4 +28,4 @@ Stored in AWS SSM at `/amplify/d2gj9srl8g530v/main/`: `SUPABASE_URL`, `SUPABASE_
 
 - Never commit secrets or deploy credentials.
 - New background or scheduled work goes to AWS (EventBridge, or inline in the request), never to Netlify functions.
-- A database change on the shared `empowr-cic` project is applied by Pecuvate maintainers; propose it as SQL in the PR.
+- A database change on the shared `empowr-cic` project is applied by an automated gate; propose it as SQL in the PR (`NON-NEGOTIABLES.md` § Proposing changes).
